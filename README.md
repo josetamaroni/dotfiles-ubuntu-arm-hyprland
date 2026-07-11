@@ -4,7 +4,7 @@ A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon throug
 
 ## Implemented work units
 
-This snapshot contains the first visual baseline, bar, launcher, wallpaper, and lock screen of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
+This snapshot contains the first desktop styling, locking, idle policy, and notifications of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
 
 ## Verify
 
