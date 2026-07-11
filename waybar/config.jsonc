@@ -1,0 +1,95 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 0,
+  "reload_style_on_change": true,
+  "modules-left": ["custom/launcher", "hyprland/workspaces"],
+  "modules-center": ["hyprland/window"],
+  "modules-right": ["tray", "network", "pulseaudio", "cpu", "memory", "battery", "clock"],
+  "custom/launcher": {
+    "format": "",
+    "tooltip-format": "Applications",
+    "on-click": "fuzzel"
+  },
+  "hyprland/workspaces": {
+    "on-click": "activate",
+    "format": "{icon}",
+    "format-icons": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "0",
+      "active": "",
+      "default": ""
+    },
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  },
+  "hyprland/window": {
+    "format": "{}",
+    "max-length": 70,
+    "separate-outputs": true
+  },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 12
+  },
+  "network": {
+    "interval": 3,
+    "format-wifi": "",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰖪",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+    "tooltip-format-ethernet": "{ifname}: {ipaddr}",
+    "tooltip-format-disconnected": "Disconnected"
+  },
+  "pulseaudio": {
+    "scroll-step": 5,
+    "format": "{icon}",
+    "format-muted": "󰝟",
+    "format-icons": {
+      "headphone": "",
+      "headset": "",
+      "default": ["", "", ""]
+    },
+    "tooltip-format": "Volume: {volume}%",
+    "on-click": "pavucontrol"
+  },
+  "cpu": {
+    "interval": 5,
+    "format": "",
+    "tooltip-format": "CPU: {usage}%"
+  },
+  "memory": {
+    "interval": 5,
+    "format": "",
+    "tooltip-format": "Memory: {percentage}%"
+  },
+  "battery": {
+    "interval": 5,
+    "states": { "warning": 20, "critical": 10 },
+    "format": "{icon}",
+    "format-charging": "",
+    "format-plugged": "",
+    "format-full": "",
+    "format-icons": ["", "", "", "", ""],
+    "tooltip-format": "Battery: {capacity}%"
+  },
+  "clock": {
+    "format": "{:%a %H:%M}",
+    "format-alt": "{:%d %B %Y}",
+    "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>"
+  }
+}
