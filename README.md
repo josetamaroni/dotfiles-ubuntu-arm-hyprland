@@ -4,7 +4,7 @@ A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon throug
 
 ## Implemented work units
 
-This snapshot contains the first desktop services, keyboard navigation, screenshots, and clipboard history of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
+This snapshot contains the first desktop services, daily keybindings, capture tools, and media OSD of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
 
 ## Verify
 
