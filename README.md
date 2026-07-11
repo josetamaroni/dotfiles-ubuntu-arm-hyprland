@@ -4,7 +4,7 @@ A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon throug
 
 ## Implemented work units
 
-This snapshot contains the first visual baseline and persistent status bar of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
+This snapshot contains the first visual baseline, status bar, and launcher of nine independently reviewable desktop configuration work units. Each behavior is installed by its focused script and verified by the test shipped with that behavior.
 
 ## Verify
 
