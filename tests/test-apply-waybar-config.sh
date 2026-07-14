@@ -11,6 +11,21 @@ mkdir -p -- "${target}"
 printf 'old config\n' >"${target}/config.jsonc"
 printf 'old style\n' >"${target}/style.css"
 
+assert_usage_error() {
+    local output status
+    if output="$("${APPLY}" "$@" 2>&1)"; then
+        printf 'Expected argument rejection: %s\n' "$*" >&2
+        exit 1
+    else
+        status=$?
+    fi
+    [[ "${status}" -eq 2 ]]
+    grep -Fqx 'Usage: apply-waybar-config.sh [--dry-run]' <<<"${output}"
+}
+
+assert_usage_error --unknown
+assert_usage_error --dry-run extra
+
 dry_output="$(HOME="${SANDBOX}/home" WAYLAND_DISPLAY= "${APPLY}" --dry-run)"
 grep -q '^Source:' <<<"${dry_output}"
 grep -q '^-old config' <<<"${dry_output}"

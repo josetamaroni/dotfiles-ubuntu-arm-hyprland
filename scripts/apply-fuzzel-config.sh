@@ -7,9 +7,17 @@ readonly SOURCE="${REPO_ROOT}/fuzzel/fuzzel.ini"
 readonly TARGET="${FUZZEL_CONFIG_TARGET:-${HOME}/.config/fuzzel/fuzzel.ini}"
 readonly FUZZEL_BIN="${FUZZEL_BIN:-fuzzel}"
 
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 [[ -s "${SOURCE}" ]] || { printf 'Source config missing or empty: %s\n' "${SOURCE}" >&2; exit 1; }
 command -v "${FUZZEL_BIN}" >/dev/null 2>&1 || {

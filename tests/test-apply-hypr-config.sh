@@ -7,10 +7,27 @@ readonly EXPECTED="${ROOT}/hypr/hyprland.conf"
 readonly BASELINE="${ROOT}/hypr/baseline.conf"
 readonly SANDBOX="$(mktemp -d)"
 trap 'rm -rf -- "${SANDBOX}"' EXIT
+shopt -s nullglob
 
 target="${SANDBOX}/home/.config/hypr/hyprland.conf"
 mkdir -p -- "$(dirname -- "${target}")"
 cp "${BASELINE}" "${target}"
+
+initial_target="${SANDBOX}/initial/.config/hypr/hyprland.conf"
+HOME="${SANDBOX}/initial" "${APPLY}" --initial-install >/dev/null
+cmp --silent "${EXPECTED}" "${initial_target}"
+initial_backup=("${initial_target}".backup.*)
+[[ ${#initial_backup[@]} -eq 0 ]]
+HOME="${SANDBOX}/initial" "${APPLY}" --initial-install >/dev/null
+initial_backup=("${initial_target}".backup.*)
+[[ ${#initial_backup[@]} -eq 0 ]]
+printf 'machine-specific initial setting\n' > "${initial_target}"
+if HOME="${SANDBOX}/initial" "${APPLY}" --initial-install >/dev/null 2>"${SANDBOX}/initial-mismatch.err"; then
+    printf 'Expected divergent initial target to fail\n' >&2
+    exit 1
+fi
+grep -q 'Refusing initial installation' "${SANDBOX}/initial-mismatch.err"
+[[ "$(cat "${initial_target}")" == 'machine-specific initial setting' ]]
 
 dry_output="$(HOME="${SANDBOX}/home" "${APPLY}" --dry-run)"
 grep -q '^Source:' <<< "${dry_output}"
@@ -51,4 +68,4 @@ fi
 grep -q 'Candidate config is invalid' "${SANDBOX}/invalid.err"
 [[ "$(cat "${target}")" == 'machine-specific setting' ]]
 
-printf 'PASS: validation and baseline guard protect the target; managed re-apply is idempotent without force\n'
+printf 'PASS: validation, baseline guard, and initial-install guard protect targets; managed re-apply is idempotent without force\n'

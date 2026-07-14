@@ -19,6 +19,21 @@ run_apply() {
     PATH="${fake_bin}:${PATH}" FUZZEL_BIN=fuzzel FUZZEL_CONFIG_TARGET="${target}" "${APPLY}" "$@"
 }
 
+assert_usage_error() {
+    local output status
+    if output="$(run_apply "$@" 2>&1)"; then
+        printf 'Expected argument rejection: %s\n' "$*" >&2
+        exit 1
+    else
+        status=$?
+    fi
+    [[ "${status}" -eq 2 ]]
+    grep -Fqx 'Usage: apply-fuzzel-config.sh [--dry-run]' <<<"${output}"
+}
+
+assert_usage_error --unknown
+assert_usage_error --dry-run extra
+
 printf 'original\n' >"${target}"
 run_apply --dry-run >/dev/null
 grep -qx original "${target}"

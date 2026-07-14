@@ -40,4 +40,12 @@ grep -qx 'Exec=/opt/cursor.AppImage --no-sandbox' "${TMP}/local/cursor.desktop"
 grep -qx 'Icon=multimedia-volume-control-symbolic' "${TMP}/local/org.pulseaudio.pavucontrol.desktop"
 grep -qx 'Exec=pavucontrol' "${TMP}/local/org.pulseaudio.pavucontrol.desktop"
 [[ -n "$(find "${TMP}/local" -name 'cursor.desktop.backup.*' -print -quit)" ]]
+
+mkdir -p "${TMP}/local-no-cursor"
+optional_output="$(PATH="${TMP}/bin:${PATH}" APPLICATIONS_DIR="${TMP}/local-no-cursor" SYSTEM_APPLICATIONS_DIR="${TMP}/system" \
+    ICONS_DIR="${TMP}/icons-no-cursor" CURSOR_ICON_SOURCE="${TMP}/missing-cursor.svg" \
+    "${ROOT}/scripts/apply-launcher-icon-overrides.sh")"
+grep -Fqx "Skipped optional override: Cursor desktop entry not found: ${TMP}/local-no-cursor/cursor.desktop" <<< "${optional_output}"
+grep -qx 'Icon=multimedia-volume-control-symbolic' "${TMP}/local-no-cursor/org.pulseaudio.pavucontrol.desktop"
+[[ ! -e "${TMP}/icons-no-cursor/cursor.svg" ]]
 printf 'Launcher icon override tests passed.\n'

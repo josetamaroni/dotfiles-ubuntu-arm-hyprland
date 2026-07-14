@@ -4,9 +4,18 @@ set -euo pipefail
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly TARGET_DIR="${OSD_TARGET_DIR:-${HOME}/.local/bin}"
 readonly HELPERS=(volume-osd brightness-osd)
+
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
 dry_run=false
-[[ "${1:-}" == '--dry-run' ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 for command in wpctl brightnessctl notify-send; do
     command -v "${command}" >/dev/null 2>&1 || {

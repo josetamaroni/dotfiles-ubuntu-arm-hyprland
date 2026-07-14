@@ -8,9 +8,17 @@ readonly TARGET_DIR="${WAYBAR_CONFIG_DIR:-${HOME}/.config/waybar}"
 readonly WAYBAR_BIN="${WAYBAR_BIN:-waybar}"
 readonly PYTHON_BIN="${PYTHON_BIN:-python3}"
 
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 for file in config.jsonc style.css; do
     [[ -s "${SOURCE_DIR}/${file}" ]] || { printf 'Source file missing or empty: %s\n' "${SOURCE_DIR}/${file}" >&2; exit 1; }

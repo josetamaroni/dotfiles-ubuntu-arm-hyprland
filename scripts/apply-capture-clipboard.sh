@@ -7,10 +7,33 @@ readonly SWAPPY_SOURCE="${SCRIPT_DIR}/../swappy/config"
 readonly SWAPPY_TARGET="${SWAPPY_CONFIG_TARGET:-${XDG_CONFIG_HOME:-${HOME}/.config}/swappy/config}"
 readonly HELPERS=(capture-region-to-clipboard show-clipboard-history clear-clipboard-history watch-clipboard-history)
 readonly MANAGED_CACHE_HOME="${CLIPHIST_CACHE_HOME:-${XDG_CACHE_HOME:-${HOME}/.cache}/hyprland-dotfiles}"
+readonly PROCESS_ROOT="${CLIPHIST_PROCESS_ROOT:-/proc}"
+
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
+direct_watcher_exists() {
+    local process_arguments pid
+
+    command -v pgrep >/dev/null 2>&1 || return 1
+    while IFS= read -r pid; do
+        [[ "${pid}" =~ ^[0-9]+$ ]] || continue
+        [[ -r "${PROCESS_ROOT}/${pid}/cmdline" ]] || continue
+        process_arguments="$(tr '\000' '\n' <"${PROCESS_ROOT}/${pid}/cmdline")" || continue
+        grep -Fqx -- "${TARGET_DIR}/watch-clipboard-history" <<<"${process_arguments}" && return 0
+    done < <(pgrep -u "$(id -u)" -f -- 'watch-clipboard-history' || true)
+
+    return 1
+}
 
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 for command in grim slurp swappy wl-copy wl-paste cliphist fuzzel; do
     command -v "${command}" >/dev/null 2>&1 || {
@@ -107,17 +130,21 @@ mv -- "${swappy_temporary}" "${SWAPPY_TARGET}"
 if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 \
     && [[ -n "${WAYLAND_DISPLAY:-}" ]] && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user is-active --quiet cliphist-custom.service && previous_service_active=true
-    runtime_replacement_started=true
-    systemctl --user stop cliphist-custom.service >/dev/null 2>&1 || true
-    systemd-run --user --unit=cliphist-custom --collect \
-        --property=Restart=on-failure --property=RestartSec=2 \
-        --setenv="WAYLAND_DISPLAY=${WAYLAND_DISPLAY}" \
-        --setenv="XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
-        --setenv="CLIPHIST_CACHE_HOME=${MANAGED_CACHE_HOME}" \
-        "${TARGET_DIR}/watch-clipboard-history" >/dev/null
-    sleep 1
-    systemctl --user is-active --quiet cliphist-custom.service
-    printf 'Clipboard watcher started as cliphist-custom.service.\n'
+    if [[ "${previous_service_active}" == false ]] && direct_watcher_exists; then
+        printf 'Existing direct clipboard watcher remains active.\n'
+    else
+        runtime_replacement_started=true
+        systemctl --user stop cliphist-custom.service >/dev/null 2>&1 || true
+        systemd-run --user --unit=cliphist-custom --collect \
+            --property=Restart=on-failure --property=RestartSec=2 \
+            --setenv="WAYLAND_DISPLAY=${WAYLAND_DISPLAY}" \
+            --setenv="XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+            --setenv="CLIPHIST_CACHE_HOME=${MANAGED_CACHE_HOME}" \
+            "${TARGET_DIR}/watch-clipboard-history" >/dev/null
+        sleep 1
+        systemctl --user is-active --quiet cliphist-custom.service
+        printf 'Clipboard watcher started as cliphist-custom.service.\n'
+    fi
 else
     printf 'Helpers installed; watcher was not started because user systemd or an active Wayland session is missing.\n'
 fi

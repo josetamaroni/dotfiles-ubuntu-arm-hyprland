@@ -9,14 +9,14 @@ readonly CURSOR_ICON_SOURCE="${CURSOR_ICON_SOURCE:-/usr/share/icons/Papirus/64x6
 
 command -v "${VALIDATOR}" >/dev/null 2>&1 || { printf 'Missing validator: %s\n' "${VALIDATOR}" >&2; exit 1; }
 mkdir -p -- "${APPLICATIONS_DIR}"
-[[ -s "${CURSOR_ICON_SOURCE}" ]] || { printf 'Cursor fallback icon missing: %s\n' "${CURSOR_ICON_SOURCE}" >&2; exit 1; }
-mkdir -p -- "${ICONS_DIR}"
+readonly CURSOR_DESKTOP_SOURCE="${APPLICATIONS_DIR}/cursor.desktop"
+readonly PAVUCONTROL_DESKTOP_SOURCE="${SYSTEM_APPLICATIONS_DIR}/org.pulseaudio.pavucontrol.desktop"
 
-cursor_icon="${ICONS_DIR}/cursor.svg"
-if [[ -e "${cursor_icon}" ]] && ! cmp --silent "${CURSOR_ICON_SOURCE}" "${cursor_icon}"; then
-    cp --preserve=mode,timestamps -- "${cursor_icon}" "${cursor_icon}.backup.$(date -u +%Y%m%dT%H%M%SZ)"
+[[ -s "${PAVUCONTROL_DESKTOP_SOURCE}" ]] || { printf 'Desktop entry missing: %s\n' "${PAVUCONTROL_DESKTOP_SOURCE}" >&2; exit 1; }
+if [[ -e "${CURSOR_DESKTOP_SOURCE}" ]]; then
+    [[ -s "${CURSOR_DESKTOP_SOURCE}" ]] || { printf 'Desktop entry missing: %s\n' "${CURSOR_DESKTOP_SOURCE}" >&2; exit 1; }
+    [[ -s "${CURSOR_ICON_SOURCE}" ]] || { printf 'Cursor fallback icon missing: %s\n' "${CURSOR_ICON_SOURCE}" >&2; exit 1; }
 fi
-install -m 0644 -- "${CURSOR_ICON_SOURCE}" "${cursor_icon}"
 
 install_override() {
     local source="$1" target="$2" icon="$3" temporary backup=''
@@ -37,8 +37,18 @@ install_override() {
     [[ -z "${backup}" ]] || printf 'Backup: %s\n' "${backup}"
 }
 
-install_override "${APPLICATIONS_DIR}/cursor.desktop" "${APPLICATIONS_DIR}/cursor.desktop" "${cursor_icon}"
-install_override "${SYSTEM_APPLICATIONS_DIR}/org.pulseaudio.pavucontrol.desktop" \
+if [[ -e "${CURSOR_DESKTOP_SOURCE}" ]]; then
+    mkdir -p -- "${ICONS_DIR}"
+    cursor_icon="${ICONS_DIR}/cursor.svg"
+    if [[ -e "${cursor_icon}" ]] && ! cmp --silent "${CURSOR_ICON_SOURCE}" "${cursor_icon}"; then
+        cp --preserve=mode,timestamps -- "${cursor_icon}" "${cursor_icon}.backup.$(date -u +%Y%m%dT%H%M%SZ)"
+    fi
+    install -m 0644 -- "${CURSOR_ICON_SOURCE}" "${cursor_icon}"
+    install_override "${CURSOR_DESKTOP_SOURCE}" "${CURSOR_DESKTOP_SOURCE}" "${cursor_icon}"
+else
+    printf 'Skipped optional override: Cursor desktop entry not found: %s\n' "${CURSOR_DESKTOP_SOURCE}"
+fi
+install_override "${PAVUCONTROL_DESKTOP_SOURCE}" \
     "${APPLICATIONS_DIR}/org.pulseaudio.pavucontrol.desktop" multimedia-volume-control-symbolic
 
 if command -v update-desktop-database >/dev/null 2>&1; then

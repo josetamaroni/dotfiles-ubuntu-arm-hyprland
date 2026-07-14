@@ -16,7 +16,7 @@ case "${1:-}" in
 esac
 
 state="$(wpctl get-volume "${SINK}")"
-volume="$(awk '{ printf "%d", ($2 * 100) + 0.5 }' <<<"${state}")"
+volume="$(LC_ALL=C awk '{ printf "%d", ($2 * 100) + 0.5 }' <<<"${state}")"
 if [[ "${state}" == *'[MUTED]'* ]]; then
     notify-send --replace-id="${NOTIFICATION_ID}" --app-name='System OSD' \
         --hint=int:value:0 --expire-time=1200 'Volume muted' 'Audio output is muted'

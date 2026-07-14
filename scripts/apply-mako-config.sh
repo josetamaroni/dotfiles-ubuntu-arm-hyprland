@@ -7,9 +7,17 @@ readonly SOURCE="${REPO_ROOT}/mako/config"
 readonly TARGET="${MAKO_CONFIG_TARGET:-${HOME}/.config/mako/config}"
 readonly MAKO_BIN="${MAKO_BIN:-mako}"
 
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 [[ -s "${SOURCE}" ]] || { printf 'Source config not found: %s\n' "${SOURCE}" >&2; exit 1; }
 for required in 'background-color=#1e1e2eff' 'text-color=#cdd6f4ff' 'border-color=#89b4faff' '[urgency=high]'; do

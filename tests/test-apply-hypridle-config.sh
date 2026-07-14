@@ -11,11 +11,27 @@ target="${home}/.config/hypr/hypridle.conf"
 mkdir -p -- "$(dirname -- "${target}")"
 printf 'previous config\n' >"${target}"
 
+assert_usage_error() {
+    local output status
+    if output="$("${APPLY}" "$@" 2>&1)"; then
+        printf 'Expected argument rejection: %s\n' "$*" >&2
+        exit 1
+    else
+        status=$?
+    fi
+    [[ "${status}" -eq 2 ]]
+    grep -Fqx 'Usage: apply-hypridle-config.sh [--dry-run]' <<<"${output}"
+}
+
+assert_usage_error --unknown
+assert_usage_error --dry-run extra
+
 HOME="${home}" WAYLAND_DISPLAY= HYPRLAND_INSTANCE_SIGNATURE= "${APPLY}" --dry-run >/dev/null
 grep -q '^previous config$' "${target}"
 
 HOME="${home}" WAYLAND_DISPLAY= HYPRLAND_INSTANCE_SIGNATURE= "${APPLY}" >/dev/null
 grep -Fq 'before_sleep_cmd = loginctl lock-session' "${target}"
+grep -Fq 'lock_cmd = pgrep -u "$(id -u)" -x hyprlock >/dev/null || hyprlock' "${target}"
 grep -Fq 'on-timeout = hyprctl dispatch dpms off' "${target}"
 grep -Fq 'on-resume = hyprctl dispatch dpms on' "${target}"
 grep -Fq 'on-timeout = systemctl suspend' "${target}"

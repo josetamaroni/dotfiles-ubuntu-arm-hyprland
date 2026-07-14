@@ -7,12 +7,20 @@ readonly SOURCE="${REPO_ROOT}/hypridle/hypridle.conf"
 readonly TARGET="${HYPRIDLE_CONFIG_TARGET:-${HOME}/.config/hypr/hypridle.conf}"
 readonly HYPRIDLE_BIN="${HYPRIDLE_BIN:-hypridle}"
 
+usage() {
+    printf 'Usage: %s [--dry-run]\n' "${0##*/}"
+}
+
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
-[[ $# -le 1 ]] || { printf 'Usage: %s [--dry-run]\n' "${0##*/}" >&2; exit 2; }
+case "${1:-}" in
+    '') ;;
+    --dry-run) dry_run=true ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
 
 [[ -s "${SOURCE}" ]] || { printf 'Source config not found: %s\n' "${SOURCE}" >&2; exit 1; }
-for required in 'lock_cmd = pidof hyprlock || hyprlock' 'before_sleep_cmd = loginctl lock-session' \
+for required in 'lock_cmd = pgrep -u "$(id -u)" -x hyprlock >/dev/null || hyprlock' 'before_sleep_cmd = loginctl lock-session' \
     'after_sleep_cmd = hyprctl dispatch dpms on' 'ignore_dbus_inhibit = false' \
     'on-timeout = hyprctl dispatch dpms off' 'on-resume = hyprctl dispatch dpms on' \
     'on-timeout = systemctl suspend'; do

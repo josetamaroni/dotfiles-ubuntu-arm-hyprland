@@ -27,7 +27,27 @@ cat >"${SANDBOX}/bin/notify-send" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${NOTIFY_LOG}"
 EOF
+cat >"${SANDBOX}/bin/awk" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "${LC_ALL:-}" >>"${AWK_LOCALE_LOG}"
+exec /usr/bin/awk "$@"
+EOF
 chmod +x "${SANDBOX}/bin/"*
+
+assert_usage_error() {
+    local output status
+    if output="$("${ROOT}/scripts/apply-osd-controls.sh" "$@" 2>&1)"; then
+        printf 'Expected argument rejection: %s\n' "$*" >&2
+        exit 1
+    else
+        status=$?
+    fi
+    [[ "${status}" -eq 2 ]]
+    grep -Fqx 'Usage: apply-osd-controls.sh [--dry-run]' <<<"${output}"
+}
+
+assert_usage_error --unknown
+assert_usage_error --dry-run extra
 
 PATH="${SANDBOX}/bin:/usr/bin:/bin" OSD_TARGET_DIR="${SANDBOX}/home/.local/bin" \
     "${ROOT}/scripts/apply-osd-controls.sh" --dry-run >/dev/null
@@ -36,14 +56,17 @@ PATH="${SANDBOX}/bin:/usr/bin:/bin" OSD_TARGET_DIR="${SANDBOX}/home/.local/bin" 
 [[ -x "${SANDBOX}/home/.local/bin/volume-osd" ]]
 [[ -x "${SANDBOX}/home/.local/bin/brightness-osd" ]]
 
-WPCTL_LOG="${SANDBOX}/wpctl" NOTIFY_LOG="${SANDBOX}/notify" PATH="${SANDBOX}/bin:/usr/bin:/bin" \
+WPCTL_LOG="${SANDBOX}/wpctl" NOTIFY_LOG="${SANDBOX}/notify" AWK_LOCALE_LOG="${SANDBOX}/awk-locale" \
+    LC_NUMERIC=es_ES.UTF-8 PATH="${SANDBOX}/bin:/usr/bin:/bin" \
     "${ROOT}/scripts/volume-osd.sh" up
 grep -Fq 'set-volume --limit 1.0 @DEFAULT_AUDIO_SINK@ 5%+' "${SANDBOX}/wpctl"
 grep -Fq -- '--replace-id=91001' "${SANDBOX}/notify"
 grep -Fq '42%' "${SANDBOX}/notify"
+grep -Fqx 'C' "${SANDBOX}/awk-locale"
 
 : >"${SANDBOX}/notify"
-WPCTL_MUTED=1 WPCTL_LOG="${SANDBOX}/wpctl" NOTIFY_LOG="${SANDBOX}/notify" PATH="${SANDBOX}/bin:/usr/bin:/bin" \
+WPCTL_MUTED=1 WPCTL_LOG="${SANDBOX}/wpctl" NOTIFY_LOG="${SANDBOX}/notify" AWK_LOCALE_LOG="${SANDBOX}/awk-locale" \
+    PATH="${SANDBOX}/bin:/usr/bin:/bin" \
     "${ROOT}/scripts/volume-osd.sh" mute
 grep -Fq 'Volume muted' "${SANDBOX}/notify"
 

@@ -11,6 +11,21 @@ target="${home}/.config/mako/config"
 mkdir -p -- "$(dirname -- "${target}")"
 printf 'previous config\n' >"${target}"
 
+assert_usage_error() {
+    local output status
+    if output="$("${APPLY}" "$@" 2>&1)"; then
+        printf 'Expected argument rejection: %s\n' "$*" >&2
+        exit 1
+    else
+        status=$?
+    fi
+    [[ "${status}" -eq 2 ]]
+    grep -Fqx 'Usage: apply-mako-config.sh [--dry-run]' <<<"${output}"
+}
+
+assert_usage_error --unknown
+assert_usage_error --dry-run extra
+
 HOME="${home}" WAYLAND_DISPLAY= MAKO_BIN=missing-mako "${APPLY}" --dry-run >/dev/null
 grep -q '^previous config$' "${target}"
 
