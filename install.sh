@@ -3,10 +3,31 @@ set -euo pipefail
 
 readonly SCRIPT_NAME="${0##*/}"
 readonly REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly OS_RELEASE_FILE="${INSTALL_OS_RELEASE_FILE:-/etc/os-release}"
-readonly UNAME_CMD="${INSTALL_UNAME_CMD:-uname}"
-readonly DPKG_CMD="${INSTALL_DPKG_CMD:-dpkg}"
-readonly LSB_RELEASE_CMD="${INSTALL_LSB_RELEASE_CMD:-lsb_release}"
+
+is_true() {
+    case "${1:-false}" in
+        1|true|TRUE|yes|YES|on|ON) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if is_true "${INSTALL_TEST_MODE:-false}"; then
+    readonly INSTALL_TEST_MODE=true
+else
+    readonly INSTALL_TEST_MODE=false
+fi
+
+if [[ "${INSTALL_TEST_MODE}" == true ]]; then
+    readonly OS_RELEASE_FILE="${INSTALL_OS_RELEASE_FILE:-/etc/os-release}"
+    readonly UNAME_CMD="${INSTALL_UNAME_CMD:-uname}"
+    readonly DPKG_CMD="${INSTALL_DPKG_CMD:-dpkg}"
+    readonly LSB_RELEASE_CMD="${INSTALL_LSB_RELEASE_CMD:-lsb_release}"
+else
+    readonly OS_RELEASE_FILE='/etc/os-release'
+    readonly UNAME_CMD='/usr/bin/uname'
+    readonly DPKG_CMD='/usr/bin/dpkg'
+    readonly LSB_RELEASE_CMD='/usr/bin/lsb_release'
+fi
 readonly PRODUCTION_SUDO_BIN='/usr/bin/sudo'
 readonly PRODUCTION_APT_GET_BIN='/usr/bin/apt-get'
 readonly APPLY_SCRIPT_DIR_DEFAULT="${REPO_ROOT}/scripts"
@@ -26,12 +47,9 @@ fail() {
     exit "${2:-1}"
 }
 
-is_true() {
-    case "${1:-false}" in
-        1|true|TRUE|yes|YES|on|ON) return 0 ;;
-        *) return 1 ;;
-    esac
-}
+if [[ "${INSTALL_TEST_MODE}" == false ]] && [[ -v INSTALL_OS_RELEASE_FILE || -v INSTALL_UNAME_CMD || -v INSTALL_DPKG_CMD || -v INSTALL_LSB_RELEASE_CMD || -v INSTALL_ARCH_OVERRIDE ]]; then
+    fail 'INSTALL_OS_RELEASE_FILE, INSTALL_UNAME_CMD, INSTALL_DPKG_CMD, INSTALL_LSB_RELEASE_CMD, and INSTALL_ARCH_OVERRIDE are test-only; set INSTALL_TEST_MODE=true to use them.' 2
+fi
 
 journal_append() {
     local event=$1 status=$2 detail=$3 record
@@ -56,21 +74,24 @@ strip_quotes() {
 }
 
 detect_distro() {
-    local line value os_id='' version_codename=''
+    local line value os_id='' version_id='' version_codename=''
     if [[ -r "${OS_RELEASE_FILE}" ]]; then
         while IFS= read -r line; do
             case "${line}" in
                 ID=*) value=${line#ID=}; os_id=$(strip_quotes "${value}"); os_id=${os_id,,} ;;
+                VERSION_ID=*) value=${line#VERSION_ID=}; version_id=$(strip_quotes "${value}") ;;
                 VERSION_CODENAME=*) value=${line#VERSION_CODENAME=}; version_codename=$(strip_quotes "${value}") ;;
             esac
         done < "${OS_RELEASE_FILE}"
     fi
-    if [[ -z "${os_id}" ]] && command -v "${LSB_RELEASE_CMD}" >/dev/null 2>&1; then
-        os_id="$(${LSB_RELEASE_CMD} -is 2>/dev/null || true)"
+    if [[ -z "${os_id}" || ( -z "${version_id}" && -z "${version_codename}" ) ]] && command -v "${LSB_RELEASE_CMD}" >/dev/null 2>&1; then
+        [[ -n "${os_id}" ]] || os_id="$(${LSB_RELEASE_CMD} -is 2>/dev/null || true)"
         os_id=${os_id,,}
-        version_codename="$(${LSB_RELEASE_CMD} -cs 2>/dev/null || true)"
+        [[ -n "${version_id}" ]] || version_id="$(${LSB_RELEASE_CMD} -rs 2>/dev/null || true)"
+        [[ -n "${version_codename}" ]] || version_codename="$(${LSB_RELEASE_CMD} -cs 2>/dev/null || true)"
     fi
-    printf '%s|%s' "${os_id}" "${version_codename}"
+    version_codename=${version_codename,,}
+    printf '%s|%s|%s' "${os_id}" "${version_id}" "${version_codename}"
 }
 
 detect_arch() {
@@ -257,21 +278,28 @@ fi
 
 readonly DISTRO_INFO="$(detect_distro)"
 readonly DISTRO_ID="${DISTRO_INFO%%|*}"
-readonly DISTRO_CODENAME="${DISTRO_INFO#*|}"
+readonly DISTRO_RELEASE_INFO="${DISTRO_INFO#*|}"
+readonly DISTRO_VERSION_ID="${DISTRO_RELEASE_INFO%%|*}"
+readonly DISTRO_CODENAME="${DISTRO_RELEASE_INFO#*|}"
 readonly ARCHITECTURE="$(detect_arch)"
 
 supported=false
-if [[ "${DISTRO_ID}" == ubuntu ]] && [[ "${ARCHITECTURE}" == arm64 ]]; then
+if [[ "${DISTRO_ID}" == ubuntu ]] && [[ "${ARCHITECTURE}" == arm64 ]] \
+    && [[ "${DISTRO_VERSION_ID}" == 26.04 || "${DISTRO_CODENAME}" == resolute ]] \
+    && [[ -z "${DISTRO_VERSION_ID}" || "${DISTRO_VERSION_ID}" == 26.04 ]] \
+    && [[ -z "${DISTRO_CODENAME}" || "${DISTRO_CODENAME}" == resolute ]]; then
     supported=true
 fi
 
 if [[ "${supported}" == false ]] && [[ "${force_unsupported}" == false ]]; then
-    fail "Unsupported platform: distro='${DISTRO_ID:-unknown}' codename='${DISTRO_CODENAME:-unknown}' arch='${ARCHITECTURE:-unknown}'. Use --force-unsupported to print the plan anyway."
+    fail "Unsupported platform: distro='${DISTRO_ID:-unknown}' release='${DISTRO_VERSION_ID:-unknown}' codename='${DISTRO_CODENAME:-unknown}' arch='${ARCHITECTURE:-unknown}'. Required: Ubuntu 26.04 Resolute on ARM64/aarch64. Use --force-unsupported to print the plan anyway."
 fi
 
 printf 'Stage 1 install plan (planner only)\n'
 printf 'Distro: %s%s\n' "${DISTRO_ID:-unknown}" "${DISTRO_CODENAME:+ (${DISTRO_CODENAME})}"
+printf 'Release: %s\n' "${DISTRO_VERSION_ID:-unknown}"
 printf 'Architecture: %s\n' "${ARCHITECTURE:-unknown}"
+printf 'Required platform: Ubuntu 26.04 Resolute on ARM64/aarch64\n'
 printf 'Platform status: %s\n' "$( [[ "${supported}" == true ]] && printf 'supported' || printf 'unsupported (forced plan only)' )"
 printf 'Mutation: %s\n' "$([[ "${apply_mode}" == true ]] && printf 'apt packages + apply scripts' || printf 'none')"
 printf 'Dry-run flag: %s\n' "$([[ "${apply_mode}" == true ]] && printf 'false' || printf 'true')"

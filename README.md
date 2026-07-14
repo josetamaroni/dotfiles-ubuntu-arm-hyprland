@@ -1,6 +1,6 @@
 # Ubuntu ARM64 Hyprland dotfiles
 
-A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon through UTM. The visual direction follows Omarchy where practical, but Ubuntu compatibility and stability take priority over copying Arch-specific integrations.
+A reproducible Hyprland desktop for Ubuntu 26.04 Resolute ARM64/aarch64 running on Apple Silicon through UTM. The visual direction follows Omarchy where practical, but Ubuntu compatibility and stability take priority over copying Arch-specific integrations.
 
 ## Current state
 
@@ -23,6 +23,8 @@ A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon throug
 | Wayland portals | Hyprland handles ScreenCast, Screenshot, and GlobalShortcuts; GTK handles FileChooser while PipeWire/WirePlumber transport shared video |
 
 ## Operator flow
+
+Supported production installation target: Ubuntu 26.04 Resolute on ARM64/aarch64. Other Ubuntu releases, including 24.04 Noble, fail closed; `--force-unsupported` may show their non-mutating plan only.
 
 1. Inspect the plan first with `./install.sh --dry-run`.
 2. Stage packages and static components with `./install.sh --apply`; this does not produce a complete desktop and does not install the final Hyprland configuration.

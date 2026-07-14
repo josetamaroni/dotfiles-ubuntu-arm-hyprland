@@ -32,7 +32,8 @@ cat >"${FAKE_BIN}/lsb_release" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
     -is) printf 'Ubuntu\n' ;;
-    -cs) printf 'noble\n' ;;
+    -rs) printf '26.04\n' ;;
+    -cs) printf 'resolute\n' ;;
 esac
 EOF
 cat >"${FAKE_BIN}/sudo" <<'EOF'
@@ -64,7 +65,8 @@ chmod +x "${FAKE_BIN}"/*
 
 cat >"${OS_RELEASE}" <<'EOF'
 ID=ubuntu
-VERSION_CODENAME=noble
+VERSION_ID=26.04
+VERSION_CODENAME=resolute
 EOF
 
 create_apply_script() {
@@ -187,8 +189,10 @@ run_install "${supported_dry_run}" "${OS_RELEASE}" --dry-run
 cmp --silent "${supported_default}" "${supported_dry_run}"
 grep -Fqx 'Platform status: supported' "${supported_default}"
 grep -Fqx 'Stage 1 install plan (planner only)' "${supported_default}"
-grep -Fqx 'Distro: ubuntu (noble)' "${supported_default}"
+grep -Fqx 'Distro: ubuntu (resolute)' "${supported_default}"
+grep -Fqx 'Release: 26.04' "${supported_default}"
 grep -Fqx 'Architecture: arm64' "${supported_default}"
+grep -Fqx 'Required platform: Ubuntu 26.04 Resolute on ARM64/aarch64' "${supported_default}"
 grep -Fqx 'Mutation: none' "${supported_default}"
 grep -Fqx 'Dry-run flag: true' "${supported_default}"
 grep -Fqx '  Use --apply to run apt update/install and stage static repository components.' "${supported_default}"
@@ -198,15 +202,11 @@ grep -Fqx -- '- JetBrainsMono Nerd Font (manual asset gap; no Ubuntu package nam
 [[ ! -e "${EVENT_LOG}" ]]
 [[ ! -e "${LOG_DIR}/unexpected-host-binaries" ]]
 
-unreadable_os="${SANDBOX}/os-release-unreadable"
-cat >"${unreadable_os}" <<'EOF'
-ID=debian
-VERSION_CODENAME=bookworm
-EOF
-chmod 000 "${unreadable_os}"
-run_install "${SANDBOX}/supported-lsb-release.txt" "${unreadable_os}"
+fallback_os="${SANDBOX}/missing-os-release"
+run_install "${SANDBOX}/supported-lsb-release.txt" "${fallback_os}"
 grep -Fqx 'Platform status: supported' "${SANDBOX}/supported-lsb-release.txt"
-grep -Fqx 'Distro: ubuntu (noble)' "${SANDBOX}/supported-lsb-release.txt"
+grep -Fqx 'Distro: ubuntu (resolute)' "${SANDBOX}/supported-lsb-release.txt"
+grep -Fqx 'Release: 26.04' "${SANDBOX}/supported-lsb-release.txt"
 grep -Fqx 'Architecture: arm64' "${SANDBOX}/supported-lsb-release.txt"
 
 help_output="${SANDBOX}/help.txt"
@@ -241,7 +241,7 @@ fi
 grep -Fqx -- '--force-unsupported is planner-only and cannot be combined with --apply.' "${SANDBOX}/force-apply.txt"
 
 if env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
-    INSTALL_APPLY_SCRIPT_DIR="${APPLY_DIR}" INSTALL_OS_RELEASE_FILE="${OS_RELEASE}" INSTALL_UNAME_CMD=uname INSTALL_DPKG_CMD=dpkg INSTALL_LSB_RELEASE_CMD=lsb_release \
+    INSTALL_APPLY_SCRIPT_DIR="${APPLY_DIR}" \
     "${INSTALL}" --dry-run >"${SANDBOX}/production-dir-override.txt" 2>&1; then
     printf 'Production override via INSTALL_APPLY_SCRIPT_DIR unexpectedly succeeded\n' >&2
     exit 1
@@ -249,7 +249,7 @@ fi
 grep -Fqx 'INSTALL_APPLY_SCRIPT_DIR and INSTALL_APPLY_SCRIPT_RUNNER are test-only; set INSTALL_TEST_MODE=true to use them.' "${SANDBOX}/production-dir-override.txt"
 
 if env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
-    INSTALL_APPLY_SCRIPT_RUNNER="${FAKE_BIN}/apply-runner" INSTALL_OS_RELEASE_FILE="${OS_RELEASE}" INSTALL_UNAME_CMD=uname INSTALL_DPKG_CMD=dpkg INSTALL_LSB_RELEASE_CMD=lsb_release \
+    INSTALL_APPLY_SCRIPT_RUNNER="${FAKE_BIN}/apply-runner" \
     "${INSTALL}" --dry-run >"${SANDBOX}/production-runner-override.txt" 2>&1; then
     printf 'Production override via INSTALL_APPLY_SCRIPT_RUNNER unexpectedly succeeded\n' >&2
     exit 1
@@ -258,29 +258,64 @@ grep -Fqx 'INSTALL_APPLY_SCRIPT_DIR and INSTALL_APPLY_SCRIPT_RUNNER are test-onl
 
 if env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
     SUDO_BIN="${FAKE_BIN}/sudo" APT_GET_BIN="${FAKE_BIN}/apt-get" INSTALL_STATE_FILE="${STATE_FILE}" \
-    INSTALL_OS_RELEASE_FILE="${OS_RELEASE}" INSTALL_UNAME_CMD=uname INSTALL_DPKG_CMD=dpkg INSTALL_LSB_RELEASE_CMD=lsb_release \
     "${INSTALL}" --apply >"${SANDBOX}/production-privileged-overrides.txt" 2>&1; then
     printf 'Production privileged executable overrides unexpectedly succeeded\n' >&2
     exit 1
 fi
 grep -Fqx 'SUDO_BIN, APT_GET_BIN, and INSTALL_STATE_FILE are test-only; set INSTALL_TEST_MODE=true to use them.' "${SANDBOX}/production-privileged-overrides.txt"
 
-unsupported_os="${SANDBOX}/os-release-unsupported"
+readonly DETECTION_OVERRIDE_ERROR='INSTALL_OS_RELEASE_FILE, INSTALL_UNAME_CMD, INSTALL_DPKG_CMD, INSTALL_LSB_RELEASE_CMD, and INSTALL_ARCH_OVERRIDE are test-only; set INSTALL_TEST_MODE=true to use them.'
+readonly DETECTION_OVERRIDES=(
+    "INSTALL_OS_RELEASE_FILE=${OS_RELEASE}"
+    'INSTALL_UNAME_CMD=uname'
+    'INSTALL_DPKG_CMD=dpkg'
+    'INSTALL_LSB_RELEASE_CMD=lsb_release'
+    'INSTALL_ARCH_OVERRIDE=aarch64'
+)
+for detection_override in "${DETECTION_OVERRIDES[@]}"; do
+    override_name=${detection_override%%=*}
+    production_override_output="${SANDBOX}/production-${override_name}.txt"
+    if env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
+        "${detection_override}" "${INSTALL}" --dry-run >"${production_override_output}" 2>&1; then
+        printf 'Production detection override %s unexpectedly succeeded\n' "${override_name}" >&2
+        exit 1
+    fi
+    grep -Fqx "${DETECTION_OVERRIDE_ERROR}" "${production_override_output}"
+done
+
+for detection_override in "${DETECTION_OVERRIDES[@]}"; do
+    override_name=${detection_override%%=*}
+    test_mode_override_output="${SANDBOX}/test-mode-${override_name}.txt"
+    if [[ "${override_name}" == INSTALL_LSB_RELEASE_CMD ]]; then
+        env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
+            INSTALL_TEST_MODE=true INSTALL_OS_RELEASE_FILE="${fallback_os}" "${detection_override}" "${INSTALL}" --dry-run >"${test_mode_override_output}" 2>&1
+    else
+        env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
+            INSTALL_TEST_MODE=true INSTALL_OS_RELEASE_FILE="${OS_RELEASE}" "${detection_override}" "${INSTALL}" --dry-run >"${test_mode_override_output}" 2>&1
+    fi
+    grep -Fqx 'Platform status: supported' "${test_mode_override_output}"
+done
+
+unsupported_os="${SANDBOX}/os-release-noble"
 cat >"${unsupported_os}" <<'EOF'
-ID=debian
-VERSION_CODENAME=bookworm
+ID=ubuntu
+VERSION_ID=24.04
+VERSION_CODENAME=noble
 EOF
 if env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
     INSTALL_TEST_MODE=true INSTALL_OS_RELEASE_FILE="${unsupported_os}" INSTALL_UNAME_CMD=uname INSTALL_DPKG_CMD=dpkg INSTALL_LSB_RELEASE_CMD=lsb_release \
-    "${INSTALL}" >"${SANDBOX}/unsupported-fail.txt" 2>&1; then
-    printf 'Unsupported platform unexpectedly succeeded without force\n' >&2
+    "${INSTALL}" --dry-run >"${SANDBOX}/unsupported-fail.txt" 2>&1; then
+    printf 'Noble dry-run unexpectedly succeeded without force\n' >&2
     exit 1
 fi
-grep -Fq 'Unsupported platform:' "${SANDBOX}/unsupported-fail.txt"
+grep -Fqx "Unsupported platform: distro='ubuntu' release='24.04' codename='noble' arch='arm64'. Required: Ubuntu 26.04 Resolute on ARM64/aarch64. Use --force-unsupported to print the plan anyway." "${SANDBOX}/unsupported-fail.txt"
 
 env -i PATH="${FAKE_BIN}:${TRUSTED_PATH}" HOME="${HOME_DIR}" BASH_ENV= ENV= LC_ALL=C \
     INSTALL_TEST_MODE=true INSTALL_OS_RELEASE_FILE="${unsupported_os}" INSTALL_UNAME_CMD=uname INSTALL_DPKG_CMD=dpkg INSTALL_LSB_RELEASE_CMD=lsb_release \
-    "${INSTALL}" --force-unsupported >"${SANDBOX}/unsupported-forced.txt" 2>&1
+    "${INSTALL}" --dry-run --force-unsupported >"${SANDBOX}/unsupported-forced.txt" 2>&1
+grep -Fqx 'Distro: ubuntu (noble)' "${SANDBOX}/unsupported-forced.txt"
+grep -Fqx 'Release: 24.04' "${SANDBOX}/unsupported-forced.txt"
+grep -Fqx 'Required platform: Ubuntu 26.04 Resolute on ARM64/aarch64' "${SANDBOX}/unsupported-forced.txt"
 grep -Fqx 'Platform status: unsupported (forced plan only)' "${SANDBOX}/unsupported-forced.txt"
 grep -Fqx 'Next stage' "${SANDBOX}/unsupported-forced.txt"
 
@@ -362,4 +397,4 @@ grep -Fqx '  Runtime activation for this run: enabled' "${SANDBOX}/apply-runtime
 grep -Fq 'event=apply-complete status=0 detail=apply-hypr-config.sh' "${STATE_FILE}"
 [[ ! -e "${LOG_DIR}/unexpected-host-binaries" ]]
 
-printf 'PASS: install planner is deterministic, no-op by default, and apply orchestration is ordered and fail-safe\n'
+printf 'PASS: Resolute ARM64 planner detection is deterministic, Noble fails closed unless forced, and apply orchestration is ordered and fail-safe\n'

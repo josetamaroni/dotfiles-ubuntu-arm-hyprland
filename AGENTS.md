@@ -1,6 +1,6 @@
 # Contributor Guide
 
-This repository builds a reproducible Hyprland development environment for Ubuntu ARM64 running on Apple Silicon through UTM.
+This repository builds a reproducible Hyprland development environment for Ubuntu 26.04 Resolute ARM64/aarch64 running on Apple Silicon through UTM.
 
 ## Working Principles
 
@@ -43,7 +43,7 @@ Use concise commit messages such as `feat(hypr): add base keybindings` or `fix(i
 - Shell scripts must use Bash and fail safely with clear errors.
 - Installation steps must be idempotent whenever practical.
 - Quote shell variables and avoid destructive defaults.
-- Validate changes on Ubuntu ARM64; do not assume x86-only packages or binaries exist.
+- Validate changes on Ubuntu 26.04 Resolute ARM64/aarch64; do not assume x86-only packages or binaries exist.
 - Preserve the working UTM OpenGL and Wayland setup.
 - Use Foot as the terminal; do not introduce Kitty without revisiting the known EGL incompatibility.
 - Do not enable optional components, including Waybar media integrations, without verifying their dependencies and runtime behavior.
