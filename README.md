@@ -16,6 +16,7 @@ A reproducible Hyprland desktop for Ubuntu ARM64 running on Apple Silicon throug
 | Mako | Autostarted dark notification theme with urgency-specific borders and persistent high-priority notifications |
 | Keybindings help | Searchable Fuzzel viewer on `Super+K`, generated from Hyprland `bindd` descriptions |
 | Session menu | Fuzzel session menu on `Super+Shift+E` for Lock, Suspend, Log out, Reboot, and Power off; reboot and power off require explicit confirmation |
+| Application and media bindings | `Super+E` opens Nautilus, `Super+B` opens the default browser via `sensible-browser`, `Super+Shift+1..5` moves the active window and follows it to workspaces `1..5`, and media keys control MPRIS playback with `playerctl` |
 | Window navigation | Focus tiled windows with `Super+Arrow`; swap the active tiled window with `Super+Shift+Arrow` |
 | Screenshots and clipboard | Region capture and Swappy annotation on `Super+Shift+S`; text-only, session-scoped Cliphist picker on `Super+Shift+V`; clear operation on `Super+Shift+Delete` |
 | Volume and brightness OSD | Media keys adjust PipeWire output with a safe 100% cap and show replaceable Mako progress notifications; brightness reports unsupported UTM backlights without changing anything |

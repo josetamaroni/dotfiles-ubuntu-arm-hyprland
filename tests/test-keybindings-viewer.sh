@@ -26,13 +26,24 @@ grep -q 'Super + SHIFT + E.*Open session menu' "${SANDBOX}/capture"
 ! grep -q 'ignored' "${SANDBOX}/capture"
 grep -q -- '--dmenu' "${SANDBOX}/args"
 grep -Fxq 'bindd = $mainMod SHIFT, E, Open session menu, exec, ~/.local/bin/show-session-menu' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod, E, Open file manager, exec, nautilus' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod, B, Open default browser, exec, sensible-browser' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod SHIFT, 1, Move active window to workspace 1 and follow, movetoworkspace, 1' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod SHIFT, 2, Move active window to workspace 2 and follow, movetoworkspace, 2' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod SHIFT, 3, Move active window to workspace 3 and follow, movetoworkspace, 3' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod SHIFT, 4, Move active window to workspace 4 and follow, movetoworkspace, 4' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = $mainMod SHIFT, 5, Move active window to workspace 5 and follow, movetoworkspace, 5' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = , XF86AudioPlay, Toggle media playback, exec, playerctl play-pause' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = , XF86AudioNext, Next media track, exec, playerctl next' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = , XF86AudioPrev, Previous media track, exec, playerctl previous' "${ROOT}/hypr/hyprland.conf"
+grep -Fxq 'bindd = , XF86AudioStop, Stop media playback, exec, playerctl stop' "${ROOT}/hypr/hyprland.conf"
 
 grep -Fxq 'bindd = $mainMod SHIFT, left, Move window left, swapwindow, l' "${ROOT}/hypr/hyprland.conf"
 grep -Fxq 'bindd = $mainMod SHIFT, right, Move window right, swapwindow, r' "${ROOT}/hypr/hyprland.conf"
 grep -Fxq 'bindd = $mainMod SHIFT, up, Move window up, swapwindow, u' "${ROOT}/hypr/hyprland.conf"
 grep -Fxq 'bindd = $mainMod SHIFT, down, Move window down, swapwindow, d' "${ROOT}/hypr/hyprland.conf"
 duplicate_bindings="$(awk -F ',' '
-    /^[[:space:]]*bindd[[:space:]]*=/ {
+    /^[[:space:]]*bindd?[[:space:]]*=/ {
         modifiers = $1
         sub(/^[^=]*=[[:space:]]*/, "", modifiers)
         key = $2
