@@ -15,16 +15,17 @@ chmod +x "${SANDBOX}/bin/fuzzel"
 cat >"${SANDBOX}/home/.config/hypr/hyprland.conf" <<'EOF'
 $mainMod = SUPER
 bindd = $mainMod, Return, Open terminal, exec, foot
-bindd = $mainMod SHIFT, E, Exit Hyprland, exit
+bindd = $mainMod SHIFT, E, Open session menu, exec, ~/.local/bin/show-session-menu
 bind = $mainMod, X, exec, ignored
 EOF
 
 FUZZEL_CAPTURE="${SANDBOX}/capture" FUZZEL_ARGS="${SANDBOX}/args" \
 PATH="${SANDBOX}/bin:${PATH}" HOME="${SANDBOX}/home" "${ROOT}/scripts/show-keybindings.sh"
 grep -q 'Super + Return.*Open terminal' "${SANDBOX}/capture"
-grep -q 'Super + SHIFT + E.*Exit Hyprland' "${SANDBOX}/capture"
+grep -q 'Super + SHIFT + E.*Open session menu' "${SANDBOX}/capture"
 ! grep -q 'ignored' "${SANDBOX}/capture"
 grep -q -- '--dmenu' "${SANDBOX}/args"
+grep -Fxq 'bindd = $mainMod SHIFT, E, Open session menu, exec, ~/.local/bin/show-session-menu' "${ROOT}/hypr/hyprland.conf"
 
 grep -Fxq 'bindd = $mainMod SHIFT, left, Move window left, swapwindow, l' "${ROOT}/hypr/hyprland.conf"
 grep -Fxq 'bindd = $mainMod SHIFT, right, Move window right, swapwindow, r' "${ROOT}/hypr/hyprland.conf"
