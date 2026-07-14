@@ -15,7 +15,7 @@ This repository builds a reproducible Hyprland development environment for Ubunt
 | Path | Responsibility |
 | --- | --- |
 | `install.sh` | Idempotent installation and configuration entry point |
-| `bootstrap.sh` | Initial environment bootstrap |
+| `bootstrap.sh` | Thin first-entry wrapper that hands off to `install.sh` |
 | `hypr/` | Hyprland configuration |
 | `waybar/` | Waybar configuration and styles |
 | `foot/` | Foot terminal configuration |
